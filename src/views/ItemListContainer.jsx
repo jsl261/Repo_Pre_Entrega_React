@@ -71,8 +71,9 @@ export default function ItemListContainer({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-            gap: '24px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 320px))',
+            justifyContent: 'center',
+            gap: '16px',
           }}
         >
           {listaProductos.map((prod) => (
