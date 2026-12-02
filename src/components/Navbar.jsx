@@ -1,40 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { auth } from '../firebase/config';
+import { useAuth } from '../context/AuthContext';
+import { useCarrito } from '../context/CarritoContext';
 import './Navbar.css';
 
 const Navbar = ({ cartCount }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [user, setUser] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [cargandoAuth, setCargandoAuth] = useState(true);
+  const { user, loading: cargandoAuth, logout } = useAuth();
+  const { totalItems } = useCarrito();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setCargandoAuth(true);
-      setUser(currentUser);
-
-      // Verificación directa sin consultas a Firestore (evita error de permisos)
-      if (currentUser && currentUser.email === 'jael.guerra@gmail.com') {
-        setIsAdmin(true);
-      } else {
-        setIsAdmin(false);
-      }
-
-      setCargandoAuth(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
+  const cantidadCarrito = totalItems ?? cartCount ?? 0;
+  const isAdmin = Boolean(user && user.email === 'jael.guerra@gmail.com');
 
   const handleLogout = async (e) => {
     e.preventDefault();
     try {
-      await signOut(auth);
-      setUser(null);
-      setIsAdmin(false);
+      await logout();
       setIsOpen(false);
       navigate('/');
     } catch (error) {
@@ -53,9 +35,10 @@ const Navbar = ({ cartCount }) => {
           <Link to="/" className="navbar-brand" onClick={handleLinkClick}>
             Rincón del Crochet
           </Link>
-          
-          <button 
-            className="menu-toggle" 
+
+          <button
+            type="button"
+            className="menu-toggle"
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Menú de navegación"
           >
@@ -67,22 +50,53 @@ const Navbar = ({ cartCount }) => {
           <div className="navbar-left">
             <ul className="navbar-nav">
               <li>
-                <NavLink to="/" className="nav-link" end onClick={handleLinkClick}>Inicio</NavLink>
+                <NavLink to="/" className="nav-link" end onClick={handleLinkClick}>
+                  Inicio
+                </NavLink>
               </li>
               <li>
-                <NavLink to="/productos" className="nav-link" onClick={handleLinkClick}>Productos</NavLink>
+                <NavLink to="/productos" className="nav-link" onClick={handleLinkClick}>
+                  Productos
+                </NavLink>
               </li>
               <li>
-                <NavLink to="/nosotros" className="nav-link" onClick={handleLinkClick}>Nosotros</NavLink>
+                <NavLink to="/nosotros" className="nav-link" onClick={handleLinkClick}>
+                  Nosotros
+                </NavLink>
               </li>
 
-              {/* Muestra "Agregar Producto" si el correo es jael.guerra@gmail.com */}
               {!cargandoAuth && user && isAdmin && (
-                <li>
-                  <NavLink to="/agregar-producto" className="nav-link" onClick={handleLinkClick}>Agregar Producto</NavLink>
-                </li>
+                <>
+                  <li>
+                    <NavLink
+                      to="/agregar-producto"
+                      className="nav-link"
+                      onClick={handleLinkClick}
+                    >
+                      Agregar Producto
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/admin/productos"
+                      className="nav-link"
+                      onClick={handleLinkClick}
+                    >
+                      Admin Productos
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink
+                      to="/admin/cupones"
+                      className="nav-link"
+                      onClick={handleLinkClick}
+                    >
+                      Cupones
+                    </NavLink>
+                  </li>
+                </>
               )}
-              
+
               {user ? (
                 <>
                   <li>
@@ -91,9 +105,9 @@ const Navbar = ({ cartCount }) => {
                     </span>
                   </li>
                   <li>
-                    <a 
-                      href="#logout" 
-                      onClick={handleLogout} 
+                    <a
+                      href="#logout"
+                      onClick={handleLogout}
                       className="nav-link"
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                     >
@@ -103,7 +117,9 @@ const Navbar = ({ cartCount }) => {
                 </>
               ) : (
                 <li>
-                  <NavLink to="/login" className="nav-link" onClick={handleLinkClick}>👤 Ingresar</NavLink>
+                  <NavLink to="/login" className="nav-link" onClick={handleLinkClick}>
+                    👤 Ingresar
+                  </NavLink>
                 </li>
               )}
             </ul>
@@ -112,11 +128,13 @@ const Navbar = ({ cartCount }) => {
           <div className="navbar-right">
             <div className="search-container">
               <input type="text" placeholder="Buscar..." className="search-input" />
-              <button className="search-btn">Buscar</button>
+              <button type="button" className="search-btn">
+                Buscar
+              </button>
             </div>
 
             <Link to="/carrito" className="cart-link" onClick={handleLinkClick}>
-              🛒 Carrito <span className="cart-badge">{cartCount || 0}</span>
+              🛒 Carrito <span className="cart-badge">{cantidadCarrito}</span>
             </Link>
           </div>
         </div>

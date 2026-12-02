@@ -1,6 +1,9 @@
 import React from 'react';
 import './Footer.css';
 
+const FALLBACK_AVATAR =
+  'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=200&q=80';
+
 const Footer = () => {
   const equipo = [
     {
@@ -33,9 +36,17 @@ const Footer = () => {
         <div className="footer-team-section">
           <span className="team-label">Equipo:</span>
           <div className="team-row">
-            {equipo.map((miembro, index) => (
-              <div key={index} className="team-card">
-                <img src={miembro.imagen} alt={miembro.nombre} className="team-avatar" />
+            {equipo.map((miembro) => (
+              <div key={miembro.correo} className="team-card">
+                <img
+                  src={miembro.imagen}
+                  alt={miembro.nombre}
+                  className="team-avatar"
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_AVATAR;
+                  }}
+                />
                 <div className="team-info">
                   <span className="team-name">{miembro.nombre}</span>
                   <span className="team-email">{miembro.correo}</span>
@@ -47,7 +58,10 @@ const Footer = () => {
       </div>
 
       <div className="footer-bottom">
-        <p>&copy; {new Date().getFullYear()} Rincón del Crochet. Todos los derechos reservados.</p>
+        <p>
+          &copy; {new Date().getFullYear()} Rincón del Crochet. Todos los derechos
+          reservados.
+        </p>
       </div>
     </footer>
   );

@@ -1,133 +1,87 @@
-// src/components/Login.jsx
 import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../firebase/config';
 
-function Login() {
+export default function Login() {
+  const [esRegistro, setEsRegistro] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
 
+  const { login, register } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogin = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError(null);
     setCargando(true);
-    setError('');
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      navigate('/agregar-producto');
+      if (esRegistro) {
+        await register(email, password);
+      } else {
+        await login(email, password);
+      }
+      navigate('/admin/productos');
     } catch (err) {
-      console.error(err);
-      setError('Correo o contraseña incorrectos. Inténtalo nuevamente.');
+      console.error('Error de autenticación:', err);
+      setError('Credenciales inválidas o error en la comunicación con Firebase.');
     } finally {
       setCargando(false);
     }
   };
 
   return (
-    <main style={{ 
-      display: 'flex', 
-      flexDirection: 'column', 
-      alignItems: 'center', 
-      justifyContent: 'center', 
-      minHeight: '100vh', 
-      backgroundColor: '#fdf2f4', 
-      padding: '20px',
-      boxSizing: 'border-box'
-    }}>
-      <div style={{ 
-        width: '100%', 
-        maxWidth: '400px', 
-        backgroundColor: '#ffffff', 
-        padding: '30px 20px', 
-        borderRadius: '12px', 
-        boxShadow: '0 8px 24px rgba(194, 24, 91, 0.12)',
-        boxSizing: 'border-box',
-        border: '1px solid #fce7f3'
-      }}>
-        <h2 style={{ color: '#831843', marginBottom: '20px', textAlign: 'center' }}>Iniciar Sesión 🔐</h2>
+    <div style={{ maxWidth: '400px', margin: '40px auto', padding: '24px', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
+      <h2 style={{ textAlign: 'center', color: '#831843', marginBottom: '20px' }}>
+        {esRegistro ? 'Crear Cuenta' : 'Iniciar Sesión'}
+      </h2>
 
-        {error && (
-          <div style={{
-            padding: '10px',
-            marginBottom: '15px',
-            borderRadius: '8px',
-            background: '#FADBD8',
-            color: '#78281F',
-            fontSize: '0.9rem',
-            textAlign: 'center',
-            fontWeight: 'bold'
-          }}>
-            {error}
-          </div>
-        )}
+      {error && (
+        <div style={{ padding: '10px', backgroundColor: '#fee2e2', color: '#b91c1c', borderRadius: '8px', marginBottom: '16px', fontSize: '0.9rem' }}>
+          {error}
+        </div>
+      )}
 
-        <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-            <label htmlFor="email" style={{ fontWeight: 'bold', color: '#4b5563', fontSize: '0.9rem' }}>Correo Electrónico:</label>
-            <input
-              type="email"
-              id="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              style={{
-                width: '100%',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '8px',
-                border: '1.5px solid #fbcfe8',
-                backgroundColor: '#ffffff',
-                color: '#1f2937',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div>
+          <label style={{ display: 'block', fontSize: '0.85rem', color: '#4b5563', marginBottom: '4px' }}>Correo Electrónico</label>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+          />
+        </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-            <label htmlFor="password" style={{ fontWeight: 'bold', color: '#4b5563', fontSize: '0.9rem' }}>Contraseña:</label>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              style={{
-                width: '100%',
-                padding: '0.65rem 0.85rem',
-                borderRadius: '8px',
-                border: '1.5px solid #fbcfe8',
-                backgroundColor: '#ffffff',
-                color: '#1f2937',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
+        <div>
+          <label style={{ display: 'block', fontSize: '0.85rem', color: '#4b5563', marginBottom: '4px' }}>Contraseña</label>
+          <input
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+          />
+        </div>
 
-          <button
-            type="submit"
-            disabled={cargando}
-            style={{
-              width: '100%',
-              padding: '0.75rem',
-              backgroundColor: '#c2185b',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '8px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              marginTop: '10px'
-            }}
-          >
-            {cargando ? 'Iniciando sesión...' : 'Ingresar'}
-          </button>
-        </form>
-      </div>
-    </main>
+        <button
+          type="submit"
+          disabled={cargando}
+          style={{ backgroundColor: '#db2777', color: 'white', padding: '12px', borderRadius: '8px', border: 'none', fontWeight: 'bold', cursor: 'pointer' }}
+        >
+          {cargando ? 'Procesando... ⏳' : esRegistro ? 'Registrarse' : 'Ingresar'}
+        </button>
+      </form>
+
+      <button
+        onClick={() => setEsRegistro(!esRegistro)}
+        style={{ background: 'none', border: 'none', color: '#be185d', marginTop: '16px', cursor: 'pointer', width: '100%', textAlign: 'center', fontSize: '0.9rem' }}
+      >
+        {esRegistro ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
+      </button>
+    </div>
   );
 }
-
-export default Login;
