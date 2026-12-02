@@ -3,16 +3,44 @@ import { Link } from 'react-router-dom';
 
 export default function Header() {
   return (
-    <header className="bg-pink-100 py-4 px-6 shadow-sm flex flex-wrap justify-between items-center gap-2">
+    <header
+      style={{
+        background: 'linear-gradient(90deg, #fdf2f8 0%, #fce7f3 50%, #fdf2f8 100%)',
+        borderBottom: '1px solid #f9a8d4',
+        padding: '12px 20px',
+        textAlign: 'center',
+      }}
+    >
       <Link
         to="/"
-        className="text-2xl font-bold text-pink-800 no-underline hover:opacity-90"
+        style={{
+          display: 'inline-flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textDecoration: 'none',
+          gap: '2px',
+        }}
       >
-        🧶 Rincón del Crochet
+        <span
+          style={{
+            fontSize: '1.45rem',
+            fontWeight: '800',
+            color: '#831843',
+            letterSpacing: '0.3px',
+          }}
+        >
+          🧶 Rincón del Crochet
+        </span>
+        <span
+          style={{
+            fontSize: '0.85rem',
+            fontStyle: 'italic',
+            color: '#9d174d',
+          }}
+        >
+          Hecho a mano con amor
+        </span>
       </Link>
-      <p className="text-sm text-pink-600 italic m-0">
-        Hecho a mano con amor
-      </p>
     </header>
   );
 }
