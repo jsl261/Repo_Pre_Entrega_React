@@ -19,8 +19,21 @@ import GestionCupones from './components/GestionCupones';
 
 import './App.css';
 
-// Componente Wrapper para Proteger Rutas Privadas
-function RutaProtegida({ children }) {
+// Correos autorizados como administradores
+const ADMIN_EMAILS = [
+  'jael.guerra@gmail.com',
+  'indira@rincondelcrochet.com',
+];
+
+function esUsuarioAdmin(user) {
+  if (!user) return false;
+  if (user.role === 'admin' || user.rol === 'admin') return true;
+  const email = (user.email || '').trim().toLowerCase();
+  return ADMIN_EMAILS.includes(email);
+}
+
+// Componente Wrapper para Proteger Rutas Administrativas
+function RutaAdmin({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) {
@@ -31,8 +44,8 @@ function RutaProtegida({ children }) {
     );
   }
 
-  if (!user) {
-    return <Navigate to="/login" replace />;
+  if (!esUsuarioAdmin(user)) {
+    return <Navigate to="/" replace />;
   }
 
   return children;
@@ -134,37 +147,37 @@ export default function App() {
               {/* Login / Registro */}
               <Route path="/login" element={<Login />} />
 
-              {/* Rutas Protegidas (requieren usuario autenticado en Firebase Auth) */}
+              {/* Rutas Administrativas */}
               <Route
                 path="/agregar-producto"
                 element={
-                  <RutaProtegida>
+                  <RutaAdmin>
                     <AgregarProducto />
-                  </RutaProtegida>
+                  </RutaAdmin>
                 }
               />
               <Route
                 path="/editar-producto/:id"
                 element={
-                  <RutaProtegida>
+                  <RutaAdmin>
                     <AgregarProducto />
-                  </RutaProtegida>
+                  </RutaAdmin>
                 }
               />
               <Route
                 path="/admin/productos"
                 element={
-                  <RutaProtegida>
+                  <RutaAdmin>
                     <AdminProductos />
-                  </RutaProtegida>
+                  </RutaAdmin>
                 }
               />
               <Route
                 path="/admin/cupones"
                 element={
-                  <RutaProtegida>
+                  <RutaAdmin>
                     <GestionCupones />
-                  </RutaProtegida>
+                  </RutaAdmin>
                 }
               />
 

@@ -1,11 +1,46 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { collection, getDocs, getFirestore } from 'firebase/firestore';
 
 function Cart({ cart = [], onRemoveItem, onClearCart, onUpdateQuantity, onCheckout }) {
   const navigate = useNavigate();
+  const db = getFirestore();
 
-  const totalPrice = cart.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+  const [bonosDisponibles, setBonosDisponibles] = useState([]);
+  const [bonoSeleccionado, setBonoSeleccionado] = useState(null);
+  const [cargandoBonos, setCargandoBonos] = useState(false);
 
+  // Cargar los bonos/cupones creados por el administrador desde Firestore
+  useEffect(() => {
+    const obtenerBonos = async () => {
+      if (!cart || cart.length === 0) return;
+      setCargandoBonos(true);
+      try {
+        const snap = await getDocs(collection(db, 'cupones'));
+        const lista = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((b) => Number(b.descuento ?? b.porcentaje ?? 0) > 0);
+        setBonosDisponibles(lista);
+      } catch (err) {
+        console.error('Error al cargar bonos disponibles:', err);
+      } finally {
+        setCargandoBonos(false);
+      }
+    };
+
+    obtenerBonos();
+  }, [cart.length, db]);
+
+  const descuentoAplicado = bonoSeleccionado
+    ? Number(bonoSeleccionado.descuento ?? bonoSeleccionado.porcentaje ?? 0)
+    : 0;
+
+  // Cálculo de subtotal, descuento y total
+  const subtotalGeneral = cart.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+  const montoDescuento = (subtotalGeneral * descuentoAplicado) / 100;
+  const totalPrice = Math.max(0, subtotalGeneral - montoDescuento);
+
+  // Formateador de precios en ARS sin decimales
   const formatPrice = (valor) => {
     return new Intl.NumberFormat('es-AR', {
       style: 'currency',
@@ -22,15 +57,22 @@ function Cart({ cart = [], onRemoveItem, onClearCart, onUpdateQuantity, onChecko
     }
   };
 
-  const handleFinishPurchase = () => {
+  const handleToggleBono = (bono) => {
+    if (bonoSeleccionado?.id === bono.id) {
+      setBonoSeleccionado(null);
+    } else {
+      setBonoSeleccionado(bono);
+    }
+  };
+
+  const handleFinishPurchase = async () => {
     if (onCheckout) {
-      onCheckout(cart);
+      await onCheckout(cart);
     } else if (onClearCart) {
       onClearCart();
+      alert('¡Compra finalizada con éxito! Gracias por elegir Rincón del Crochet.');
+      navigate('/');
     }
-
-    alert('¡Compra finalizada con éxito! Gracias por elegir Rincón del Crochet.');
-    navigate('/');
   };
 
   if (cart.length === 0) {
@@ -144,7 +186,78 @@ function Cart({ cart = [], onRemoveItem, onClearCart, onUpdateQuantity, onChecko
       </div>
 
       <div style={{ background: '#ffffff', padding: '16px', borderRadius: '16px', boxShadow: '0 4px 15px rgba(139, 90, 43, 0.06)', border: '1px solid #F3EAE2', display: 'flex', flexDirection: 'column', gap: '15px', width: '100%', boxSizing: 'border-box' }}>
+        
+        {/* Bonos creados por el administrador */}
+        <div style={{ background: '#FDFBF7', border: '1px solid #E2D2C5', borderRadius: '12px', padding: '12px' }}>
+          <p style={{ margin: '0 0 10px 0', color: '#5C4033', fontWeight: '700', fontSize: '0.9rem' }}>
+            🎟️ Bonos disponibles:
+          </p>
+
+          {cargandoBonos ? (
+            <p style={{ margin: 0, color: '#7D6658', fontSize: '0.85rem' }}>Cargando bonos...</p>
+          ) : bonosDisponibles.length === 0 ? (
+            <p style={{ margin: 0, color: '#7D6658', fontSize: '0.85rem' }}>No hay bonos activos en este momento.</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {bonosDisponibles.map((bono) => {
+                const porcentaje = Number(bono.descuento ?? bono.porcentaje ?? 0);
+                const estaActivo = bonoSeleccionado?.id === bono.id;
+
+                return (
+                  <div
+                    key={bono.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      background: estaActivo ? '#FFF5F4' : '#ffffff',
+                      border: estaActivo ? '1px solid #C0392B' : '1px solid #F3EAE2'
+                    }}
+                  >
+                    <div>
+                      <strong style={{ color: '#5C4033', fontSize: '0.95rem' }}>{bono.codigo}</strong>
+                      <span style={{ marginLeft: '10px', color: '#C0392B', fontWeight: '700', fontSize: '0.85rem' }}>
+                        -{porcentaje}% OFF
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleToggleBono(bono)}
+                      style={{
+                        background: estaActivo
+                          ? '#FDFBF7'
+                          : 'linear-gradient(135deg, #D98880 0%, #C0392B 100%)',
+                        color: estaActivo ? '#C0392B' : 'white',
+                        border: estaActivo ? '1px solid #C0392B' : 'none',
+                        padding: '7px 14px',
+                        borderRadius: '10px',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        fontSize: '0.8rem'
+                      }}
+                    >
+                      {estaActivo ? 'Quitar bono' : 'Aplicar'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         <div style={{ textAlign: 'center', borderBottom: '1px solid #F3EAE2', paddingBottom: '12px', width: '100%' }}>
+          {descuentoAplicado > 0 && bonoSeleccionado && (
+            <p style={{ margin: '0 0 6px 0', color: '#059669', fontSize: '0.9rem', fontWeight: '600' }}>
+              Bono <strong>{bonoSeleccionado.codigo}</strong> (-{descuentoAplicado}%):{' '}
+              <span style={{ color: '#7D6658', textDecoration: 'line-through', marginLeft: '4px' }}>
+                {formatPrice(subtotalGeneral)}
+              </span>
+            </p>
+          )}
           <h3 style={{ margin: '0 0 4px 0', color: '#5C4033', fontSize: '1.1rem' }}>Total a Pagar:</h3>
           <p style={{ color: '#C0392B', fontSize: '1.6rem', fontWeight: 'bold', margin: '0' }}>{formatPrice(totalPrice)}</p>
         </div>
