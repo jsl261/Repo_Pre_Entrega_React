@@ -1,19 +1,11 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
-function Cart({ cart, onRemoveItem, onClearCart, onUpdateQuantity }) {
-  // Estado local de respaldo en caso de que no llegue la prop desde App.jsx
-  const [localCart, setLocalCart] = useState(cart);
+function Cart({ cart = [], onRemoveItem, onClearCart, onUpdateQuantity, onCheckout }) {
+  const navigate = useNavigate();
 
-  // Sincronizamos con el carrito que llega por props
-  React.useEffect(() => {
-    setLocalCart(cart);
-  }, [cart]);
+  const totalPrice = cart.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
 
-  const itemsToDisplay = localCart.length > 0 ? localCart : cart;
-  const totalPrice = itemsToDisplay.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
-
-  // Función para formatear precios con separador de miles y sin decimales
   const formatPrice = (valor) => {
     return new Intl.NumberFormat('es-AR', {
       style: 'currency',
@@ -23,17 +15,25 @@ function Cart({ cart, onRemoveItem, onClearCart, onUpdateQuantity }) {
     }).format(valor);
   };
 
-  const handleInternalUpdate = (id, newCantidad) => {
+  const handleUpdateQuantity = (id, newCantidad) => {
     if (newCantidad < 1) return;
     if (onUpdateQuantity) {
       onUpdateQuantity(id, newCantidad);
-    } else {
-      // Respaldo local si no está conectada la prop
-      setLocalCart(itemsToDisplay.map(item => item.id === id ? { ...item, cantidad: newCantidad } : item));
     }
   };
 
-  if (itemsToDisplay.length === 0) {
+  const handleFinishPurchase = () => {
+    if (onCheckout) {
+      onCheckout(cart);
+    } else if (onClearCart) {
+      onClearCart();
+    }
+
+    alert('¡Compra finalizada con éxito! Gracias por elegir Rincón del Crochet.');
+    navigate('/');
+  };
+
+  if (cart.length === 0) {
     return (
       <div style={{ padding: '60px 20px', textAlign: 'center', fontFamily: 'sans-serif', background: '#F9F6F0', minHeight: '70vh', boxSizing: 'border-box' }}>
         <h2 style={{ color: '#5C4033', fontSize: '2rem', marginBottom: '15px' }}>Tu carrito está vacío 🛒</h2>
@@ -70,7 +70,7 @@ function Cart({ cart, onRemoveItem, onClearCart, onUpdateQuantity }) {
       <h2 style={{ textAlign: 'center', color: '#5C4033', fontSize: '1.8rem', marginBottom: '20px', fontWeight: '800' }}>Tu Carrito de Compras</h2>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '20px', width: '100%', boxSizing: 'border-box' }}>
-        {itemsToDisplay.map((prod) => (
+        {cart.map((prod) => (
           <div 
             key={prod.id} 
             style={{ 
@@ -92,16 +92,19 @@ function Cart({ cart, onRemoveItem, onClearCart, onUpdateQuantity }) {
               </div>
 
               <div style={{ flexGrow: 1, minWidth: 0 }}>
-                <h3 style={{ margin: '0 0 4px 0', color: '#5C4033', fontSize: '1rem', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{prod.nombre}</h3>
-                <p style={{ color: '#7D6658', margin: '0 0 8px 0', fontSize: '0.8rem' }}>Precio unitario: {formatPrice(prod.precio)}</p>
+                <h3 style={{ margin: '0 0 4px 0', color: '#5C4033', fontSize: '1rem', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {prod.nombre}
+                </h3>
+                <p style={{ color: '#7D6658', margin: '0 0 8px 0', fontSize: '0.8rem' }}>
+                  Precio unitario: {formatPrice(prod.precio)}
+                </p>
                 
-                {/* BOTONES + y - FUERZA VISUAL */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '0.8rem', color: '#7D6658', fontWeight: '600' }}>Cantidad:</span>
                   <div style={{ display: 'flex', alignItems: 'center', border: '1px solid #E2D2C5', borderRadius: '8px', background: '#FDFBF7', overflow: 'hidden' }}>
                     <button 
                       type="button"
-                      onClick={() => handleInternalUpdate(prod.id, prod.cantidad - 1)}
+                      onClick={() => handleUpdateQuantity(prod.id, prod.cantidad - 1)}
                       style={{ background: 'transparent', border: 'none', padding: '6px 12px', cursor: 'pointer', color: '#5C4033', fontWeight: 'bold', fontSize: '1rem' }}
                     >
                       -
@@ -111,7 +114,7 @@ function Cart({ cart, onRemoveItem, onClearCart, onUpdateQuantity }) {
                     </span>
                     <button 
                       type="button"
-                      onClick={() => handleInternalUpdate(prod.id, prod.cantidad + 1)}
+                      onClick={() => handleUpdateQuantity(prod.id, prod.cantidad + 1)}
                       style={{ background: 'transparent', border: 'none', padding: '6px 12px', cursor: 'pointer', color: '#5C4033', fontWeight: 'bold', fontSize: '1rem' }}
                     >
                       +
@@ -130,7 +133,7 @@ function Cart({ cart, onRemoveItem, onClearCart, onUpdateQuantity }) {
               </div>
               <button 
                 type="button"
-                onClick={() => onRemoveItem(prod.id)}
+                onClick={() => onRemoveItem && onRemoveItem(prod.id)}
                 style={{ background: 'transparent', color: '#C0392B', border: '1px solid #C0392B', padding: '5px 12px', borderRadius: '12px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}
               >
                 Eliminar 🗑️
@@ -157,7 +160,7 @@ function Cart({ cart, onRemoveItem, onClearCart, onUpdateQuantity }) {
           
           <button 
             type="button"
-            onClick={() => alert('¡Compra finalizada con éxito! Gracias por elegir Rincón del Crochet.')}
+            onClick={handleFinishPurchase}
             style={{ background: 'linear-gradient(135deg, #D98880 0%, #C0392B 100%)', color: 'white', padding: '12px', borderRadius: '25px', border: 'none', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.9rem', width: '100%' }}
           >
             Finalizar Compra ✨
