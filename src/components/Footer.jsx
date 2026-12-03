@@ -4,6 +4,16 @@ import './Footer.css';
 const FALLBACK_AVATAR =
   'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=200&q=80';
 
+const crearMailtoEquipo = (miembro) => {
+  const asunto = encodeURIComponent(
+    `Consulta para ${miembro.nombre} - Rincón del Crochet`
+  );
+  const cuerpo = encodeURIComponent(
+    `¡Hola ${miembro.nombre}! Me gustaría ponerme en contacto desde Rincón del Crochet.\n\n`
+  );
+  return `mailto:${miembro.correo}?subject=${asunto}&body=${cuerpo}`;
+};
+
 const Footer = () => {
   const equipo = [
     {
@@ -37,7 +47,13 @@ const Footer = () => {
           <span className="team-label">Equipo:</span>
           <div className="team-row">
             {equipo.map((miembro) => (
-              <div key={miembro.correo} className="team-card">
+              <a
+                key={miembro.correo}
+                href={crearMailtoEquipo(miembro)}
+                className="team-card"
+                style={{ textDecoration: 'none', color: 'inherit' }}
+                aria-label={`Enviar correo a ${miembro.nombre}`}
+              >
                 <img
                   src={miembro.imagen}
                   alt={miembro.nombre}
@@ -51,7 +67,7 @@ const Footer = () => {
                   <span className="team-name">{miembro.nombre}</span>
                   <span className="team-email">{miembro.correo}</span>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
         </div>

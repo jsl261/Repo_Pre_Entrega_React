@@ -29,6 +29,19 @@ function About() {
     obtenerEquipo();
   }, []);
 
+  // Configuración del mailto con plantilla predefinida
+  const correoDestino = "contacto@rincondelcrochet.com";
+  const asunto = encodeURIComponent("Solicitud de Presupuesto - Rincón del Crochet");
+  const mensaje = encodeURIComponent(
+    "¡Hola! Me gustaría solicitar un presupuesto personalizado para el siguiente producto teñido/tejido:\n\n" +
+    "- Producto o Idea:\n" +
+    "- Medidas / Tamaño aproximado:\n" +
+    "- Colores preferidos:\n\n" +
+    "¡Muchas gracias!"
+  );
+
+  const mailtoUrl = `mailto:${correoDestino}?subject=${asunto}&body=${mensaje}`;
+
   return (
     <div
       style={{
@@ -221,7 +234,7 @@ function About() {
           </p>
 
           <a
-            href="mailto:contacto@rincondelcrochet.com"
+            href={mailtoUrl}
             style={{
               background: 'linear-gradient(135deg, #D98880 0%, #C0392B 100%)',
               color: 'white',

@@ -23,7 +23,7 @@ export default function Login() {
       } else {
         await login(email, password);
       }
-      navigate('/admin/productos');
+      navigate('/');
     } catch (err) {
       console.error('Error de autenticación:', err);
       setError('Credenciales inválidas o error en la comunicación con Firebase.');
@@ -77,6 +77,7 @@ export default function Login() {
       </form>
 
       <button
+        type="button"
         onClick={() => setEsRegistro(!esRegistro)}
         style={{ background: 'none', border: 'none', color: '#be185d', marginTop: '16px', cursor: 'pointer', width: '100%', textAlign: 'center', fontSize: '0.9rem' }}
       >
