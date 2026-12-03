@@ -71,24 +71,41 @@ export default function GestionCupones() {
       <h2 style={{ color: '#5C4033', textAlign: 'center', marginBottom: '20px' }}>Gestión de Cupones 🎟️</h2>
 
       {/* Formulario de Creación (Create) */}
-      <form onSubmit={handleCrearCupon} style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          placeholder="Código (ej: PROMO10)"
-          value={codigo}
-          onChange={(e) => setCodigo(e.target.value)}
-          style={{ flex: '1 1 180px', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
-        />
-        <input
-          type="number"
-          placeholder="% Descuento (ej: 15)"
-          value={descuento}
-          onChange={(e) => setDescuento(e.target.value)}
-          style={{ flex: '1 1 120px', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
-        />
+      <form onSubmit={handleCrearCupon} style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+        
+        {/* Campo Código con Tooltip y Helper Text */}
+        <div style={{ flex: '1 1 180px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <input
+            type="text"
+            placeholder="Código (ej: PROMO10)"
+            title="Ingresa el nombre o texto del cupón que usará el cliente"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+            style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', width: '100%', boxSizing: 'border-box' }}
+          />
+          <span style={{ fontSize: '0.75rem', color: '#7D6658', paddingLeft: '2px' }}>
+            💡 Código promocional
+          </span>
+        </div>
+
+        {/* Campo Porcentaje con Tooltip y Helper Text */}
+        <div style={{ flex: '1 1 120px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <input
+            type="number"
+            placeholder="% Descuento (ej: 15)"
+            title="Ingresa el número del porcentaje de descuento (mayor a 0)"
+            value={descuento}
+            onChange={(e) => setDescuento(e.target.value)}
+            style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', width: '100%', boxSizing: 'border-box' }}
+          />
+          <span style={{ fontSize: '0.75rem', color: '#7D6658', paddingLeft: '2px' }}>
+            💡 Porcentaje de 1 a 100
+          </span>
+        </div>
+
         <button
           type="submit"
-          style={{ backgroundColor: '#059669', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}
+          style={{ backgroundColor: '#059669', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', height: '42px' }}
         >
           Crear Cupón
         </button>
