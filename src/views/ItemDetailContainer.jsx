@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { db } from '../firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
 
@@ -17,9 +17,13 @@ export default function ItemDetailContainer({ handleAddToCart }) {
   const [producto, setProducto] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cantidad, setCantidad] = useState(1);
+  const [agregadoInfo, setAgregadoInfo] = useState(null);
 
   useEffect(() => {
     const obtenerProductoFirestore = async () => {
+      setLoading(true);
+      setAgregadoInfo(null);
+      setCantidad(1);
       try {
         const docRef = doc(db, 'productos', id);
         const docSnap = await getDoc(docRef);
@@ -67,6 +71,7 @@ export default function ItemDetailContainer({ handleAddToCart }) {
           El producto que buscas no existe en la base de datos o fue eliminado.
         </p>
         <button
+          type="button"
           onClick={() => navigate('/productos')}
           style={{
             marginTop: '20px',
@@ -111,11 +116,16 @@ export default function ItemDetailContainer({ handleAddToCart }) {
         cantidad,
       });
     }
+    setAgregadoInfo({
+      nombre: producto.nombre,
+      cantidad,
+    });
   };
 
   return (
     <main style={{ maxWidth: '900px', margin: '30px auto', padding: '0 16px' }}>
       <button
+        type="button"
         onClick={() => navigate('/productos')}
         style={{
           background: 'none',
@@ -261,6 +271,7 @@ export default function ItemDetailContainer({ handleAddToCart }) {
               }}
             >
               <button
+                type="button"
                 onClick={handleDecrement}
                 style={{
                   padding: '0 14px',
@@ -278,6 +289,7 @@ export default function ItemDetailContainer({ handleAddToCart }) {
                 {cantidad}
               </span>
               <button
+                type="button"
                 onClick={handleIncrement}
                 style={{
                   padding: '0 14px',
@@ -294,6 +306,7 @@ export default function ItemDetailContainer({ handleAddToCart }) {
             </div>
 
             <button
+              type="button"
               onClick={handleAdd}
               style={{
                 backgroundColor: '#db2777',
@@ -311,6 +324,66 @@ export default function ItemDetailContainer({ handleAddToCart }) {
               Agregar al Carrito
             </button>
           </div>
+
+          {/* Confirmación y acciones tras agregar */}
+          {agregadoInfo && (
+            <div
+              role="status"
+              style={{
+                marginTop: '16px',
+                padding: '14px',
+                backgroundColor: '#fdf2f8',
+                border: '1px solid #fbcfe8',
+                borderRadius: '10px',
+              }}
+            >
+              <p
+                style={{
+                  margin: '0 0 10px 0',
+                  color: '#831843',
+                  fontSize: '0.9rem',
+                  fontWeight: '600',
+                }}
+              >
+                Agregaste {agregadoInfo.cantidad} unidad(es) de &ldquo;{agregadoInfo.nombre}&rdquo; al carrito.
+              </p>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <Link
+                  to="/productos"
+                  style={{
+                    backgroundColor: '#ffffff',
+                    color: '#831843',
+                    border: '1px solid #db2777',
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    textDecoration: 'none',
+                    fontWeight: 'bold',
+                    fontSize: '0.85rem',
+                    textAlign: 'center',
+                    flex: 1,
+                  }}
+                >
+                  Seguir comprando
+                </Link>
+                <Link
+                  to="/carrito"
+                  style={{
+                    backgroundColor: '#db2777',
+                    color: '#ffffff',
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    textDecoration: 'none',
+                    fontWeight: 'bold',
+                    fontSize: '0.85rem',
+                    textAlign: 'center',
+                    flex: 1,
+                  }}
+                >
+                  Ir al carrito
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </main>

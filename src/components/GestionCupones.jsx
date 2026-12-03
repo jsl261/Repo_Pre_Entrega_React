@@ -9,7 +9,6 @@ export default function GestionCupones() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
 
-  // Read: Cargar cupones desde Firestore
   const cargarCupones = async () => {
     setCargando(true);
     setError(null);
@@ -29,11 +28,10 @@ export default function GestionCupones() {
     cargarCupones();
   }, []);
 
-  // Create: Agregar un nuevo cupón
   const handleCrearCupon = async (e) => {
     e.preventDefault();
-    if (!codigo.trim() || Number(descuento) <= 0) {
-      return alert('Ingresa un código válido y un porcentaje de descuento mayor a 0.');
+    if (!codigo.trim() || Number(descuento) <= 0 || Number(descuento) > 100) {
+      return alert('Ingresa un código válido y un porcentaje de descuento entre 1 y 100.');
     }
 
     try {
@@ -53,7 +51,6 @@ export default function GestionCupones() {
     }
   };
 
-  // Delete: Eliminar un cupón existente
   const handleEliminarCupon = async (id, codigoCupon) => {
     if (!window.confirm(`¿Seguro que deseas eliminar el cupón "${codigoCupon}"?`)) return;
 
@@ -70,10 +67,7 @@ export default function GestionCupones() {
     <div style={{ maxWidth: '650px', margin: '30px auto', padding: '24px', backgroundColor: 'white', borderRadius: '16px', border: '1px solid #E2D2C5' }}>
       <h2 style={{ color: '#5C4033', textAlign: 'center', marginBottom: '20px' }}>Gestión de Cupones 🎟️</h2>
 
-      {/* Formulario de Creación (Create) */}
       <form onSubmit={handleCrearCupon} style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        
-        {/* Campo Código con Tooltip y Helper Text */}
         <div style={{ flex: '1 1 180px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <input
             type="text"
@@ -88,12 +82,11 @@ export default function GestionCupones() {
           </span>
         </div>
 
-        {/* Campo Porcentaje con Tooltip y Helper Text */}
         <div style={{ flex: '1 1 120px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <input
             type="number"
             placeholder="% Descuento (ej: 15)"
-            title="Ingresa el número del porcentaje de descuento (mayor a 0)"
+            title="Ingresa el número del porcentaje de descuento (de 1 a 100)"
             value={descuento}
             onChange={(e) => setDescuento(e.target.value)}
             style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', width: '100%', boxSizing: 'border-box' }}
@@ -111,7 +104,6 @@ export default function GestionCupones() {
         </button>
       </form>
 
-      {/* Listado de Cupones con Eliminación (Delete) */}
       {cargando ? (
         <p style={{ textAlign: 'center', color: '#7D6658' }}>Cargando cupones... ⏳</p>
       ) : error ? (

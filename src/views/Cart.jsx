@@ -2,6 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { collection, getDocs, getFirestore } from 'firebase/firestore';
 
+const IMAGEN_FALLBACK =
+  'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=500&q=80';
+
+function obtenerImagenProducto(prod) {
+  if (!prod) return IMAGEN_FALLBACK;
+  const candidata =
+    prod.img ||
+    prod.imagen ||
+    prod.image ||
+    prod.urlImagen ||
+    prod.foto ||
+    '';
+  const limpia = String(candidata).trim();
+  return limpia ? limpia : IMAGEN_FALLBACK;
+}
+
 function Cart({ cart = [], onRemoveItem, onClearCart, onUpdateQuantity, onCheckout }) {
   const navigate = useNavigate();
   const db = getFirestore();
@@ -10,7 +26,6 @@ function Cart({ cart = [], onRemoveItem, onClearCart, onUpdateQuantity, onChecko
   const [bonoSeleccionado, setBonoSeleccionado] = useState(null);
   const [cargandoBonos, setCargandoBonos] = useState(false);
 
-  // Cargar los bonos/cupones creados por el administrador desde Firestore
   useEffect(() => {
     const obtenerBonos = async () => {
       if (!cart || cart.length === 0) return;
@@ -35,12 +50,10 @@ function Cart({ cart = [], onRemoveItem, onClearCart, onUpdateQuantity, onChecko
     ? Number(bonoSeleccionado.descuento ?? bonoSeleccionado.porcentaje ?? 0)
     : 0;
 
-  // Cálculo de subtotal, descuento y total
   const subtotalGeneral = cart.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
   const montoDescuento = (subtotalGeneral * descuentoAplicado) / 100;
   const totalPrice = Math.max(0, subtotalGeneral - montoDescuento);
 
-  // Formateador de precios en ARS sin decimales
   const formatPrice = (valor) => {
     return new Intl.NumberFormat('es-AR', {
       style: 'currency',
@@ -112,82 +125,93 @@ function Cart({ cart = [], onRemoveItem, onClearCart, onUpdateQuantity, onChecko
       <h2 style={{ textAlign: 'center', color: '#5C4033', fontSize: '1.8rem', marginBottom: '20px', fontWeight: '800' }}>Tu Carrito de Compras</h2>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '20px', width: '100%', boxSizing: 'border-box' }}>
-        {cart.map((prod) => (
-          <div 
-            key={prod.id} 
-            style={{ 
-              background: '#ffffff', 
-              borderRadius: '16px', 
-              boxShadow: '0 4px 15px rgba(139, 90, 43, 0.06)', 
-              border: '1px solid #F3EAE2',
-              display: 'flex', 
-              flexDirection: 'column',
-              padding: '14px',
-              gap: '12px',
-              width: '100%',
-              boxSizing: 'border-box'
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'row', gap: '12px', alignItems: 'center', width: '100%' }}>
-              <div style={{ width: '75px', height: '75px', borderRadius: '10px', overflow: 'hidden', flexShrink: 0, background: '#FDFBF7' }}>
-                <img src={prod.img} alt={prod.nombre} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              </div>
+        {cart.map((prod) => {
+          const srcImagen = obtenerImagenProducto(prod);
 
-              <div style={{ flexGrow: 1, minWidth: 0 }}>
-                <h3 style={{ margin: '0 0 4px 0', color: '#5C4033', fontSize: '1rem', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {prod.nombre}
-                </h3>
-                <p style={{ color: '#7D6658', margin: '0 0 8px 0', fontSize: '0.8rem' }}>
-                  Precio unitario: {formatPrice(prod.precio)}
-                </p>
-                
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '0.8rem', color: '#7D6658', fontWeight: '600' }}>Cantidad:</span>
-                  <div style={{ display: 'flex', alignItems: 'center', border: '1px solid #E2D2C5', borderRadius: '8px', background: '#FDFBF7', overflow: 'hidden' }}>
-                    <button 
-                      type="button"
-                      onClick={() => handleUpdateQuantity(prod.id, prod.cantidad - 1)}
-                      style={{ background: 'transparent', border: 'none', padding: '6px 12px', cursor: 'pointer', color: '#5C4033', fontWeight: 'bold', fontSize: '1rem' }}
-                    >
-                      -
-                    </button>
-                    <span style={{ padding: '0 10px', fontSize: '0.9rem', fontWeight: 'bold', color: '#5C4033' }}>
-                      {prod.cantidad}
-                    </span>
-                    <button 
-                      type="button"
-                      onClick={() => handleUpdateQuantity(prod.id, prod.cantidad + 1)}
-                      style={{ background: 'transparent', border: 'none', padding: '6px 12px', cursor: 'pointer', color: '#5C4033', fontWeight: 'bold', fontSize: '1rem' }}
-                    >
-                      +
-                    </button>
+          return (
+            <div 
+              key={prod.id} 
+              style={{ 
+                background: '#ffffff', 
+                borderRadius: '16px', 
+                boxShadow: '0 4px 15px rgba(139, 90, 43, 0.06)', 
+                border: '1px solid #F3EAE2',
+                display: 'flex', 
+                flexDirection: 'column',
+                padding: '14px',
+                gap: '12px',
+                width: '100%',
+                boxSizing: 'border-box'
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'row', gap: '12px', alignItems: 'center', width: '100%' }}>
+                <div style={{ width: '75px', height: '75px', borderRadius: '10px', overflow: 'hidden', flexShrink: 0, background: '#FDFBF7' }}>
+                  <img
+                    src={srcImagen}
+                    alt={prod.nombre || 'Producto tejido'}
+                    onError={(e) => {
+                      if (e.currentTarget.src !== IMAGEN_FALLBACK) {
+                        e.currentTarget.src = IMAGEN_FALLBACK;
+                      }
+                    }}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
+
+                <div style={{ flexGrow: 1, minWidth: 0 }}>
+                  <h3 style={{ margin: '0 0 4px 0', color: '#5C4033', fontSize: '1rem', fontWeight: '700', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {prod.nombre}
+                  </h3>
+                  <p style={{ color: '#7D6658', margin: '0 0 8px 0', fontSize: '0.8rem' }}>
+                    Precio unitario: {formatPrice(prod.precio)}
+                  </p>
+                  
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '0.8rem', color: '#7D6658', fontWeight: '600' }}>Cantidad:</span>
+                    <div style={{ display: 'flex', alignItems: 'center', border: '1px solid #E2D2C5', borderRadius: '8px', background: '#FDFBF7', overflow: 'hidden' }}>
+                      <button 
+                        type="button"
+                        onClick={() => handleUpdateQuantity(prod.id, prod.cantidad - 1)}
+                        style={{ background: 'transparent', border: 'none', padding: '6px 12px', cursor: 'pointer', color: '#5C4033', fontWeight: 'bold', fontSize: '1rem' }}
+                      >
+                        -
+                      </button>
+                      <span style={{ padding: '0 10px', fontSize: '0.9rem', fontWeight: 'bold', color: '#5C4033' }}>
+                        {prod.cantidad}
+                      </span>
+                      <button 
+                        type="button"
+                        onClick={() => handleUpdateQuantity(prod.id, prod.cantidad + 1)}
+                        style={{ background: 'transparent', border: 'none', padding: '6px 12px', cursor: 'pointer', color: '#5C4033', fontWeight: 'bold', fontSize: '1rem' }}
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F3EAE2', paddingTop: '10px', width: '100%' }}>
-              <div>
-                <span style={{ fontSize: '0.8rem', color: '#7D6658' }}>Subtotal: </span>
-                <span style={{ color: '#C0392B', fontWeight: 'bold', fontSize: '1rem' }}>
-                  {formatPrice(prod.precio * prod.cantidad)}
-                </span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F3EAE2', paddingTop: '10px', width: '100%' }}>
+                <div>
+                  <span style={{ fontSize: '0.8rem', color: '#7D6658' }}>Subtotal: </span>
+                  <span style={{ color: '#C0392B', fontWeight: 'bold', fontSize: '1rem' }}>
+                    {formatPrice(prod.precio * prod.cantidad)}
+                  </span>
+                </div>
+                <button 
+                  type="button"
+                  onClick={() => onRemoveItem && onRemoveItem(prod.id)}
+                  style={{ background: 'transparent', color: '#C0392B', border: '1px solid #C0392B', padding: '5px 12px', borderRadius: '12px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}
+                >
+                  Eliminar 🗑️
+                </button>
               </div>
-              <button 
-                type="button"
-                onClick={() => onRemoveItem && onRemoveItem(prod.id)}
-                style={{ background: 'transparent', color: '#C0392B', border: '1px solid #C0392B', padding: '5px 12px', borderRadius: '12px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}
-              >
-                Eliminar 🗑️
-              </button>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div style={{ background: '#ffffff', padding: '16px', borderRadius: '16px', boxShadow: '0 4px 15px rgba(139, 90, 43, 0.06)', border: '1px solid #F3EAE2', display: 'flex', flexDirection: 'column', gap: '15px', width: '100%', boxSizing: 'border-box' }}>
-        
-        {/* Bonos creados por el administrador */}
         <div style={{ background: '#FDFBF7', border: '1px solid #E2D2C5', borderRadius: '12px', padding: '12px' }}>
           <p style={{ margin: '0 0 10px 0', color: '#5C4033', fontWeight: '700', fontSize: '0.9rem' }}>
             🎟️ Bonos disponibles:
