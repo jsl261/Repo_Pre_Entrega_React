@@ -1,43 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { db } from '../firebase/config';
-import { collection, getDocs } from 'firebase/firestore';
+import React from 'react';
+
+const FALLBACK_AVATAR =
+  'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=200&q=80';
+
+const crearMailtoEquipo = (miembro) => {
+  const asunto = encodeURIComponent(
+    `Consulta para ${miembro.nombre} - Rincón del Crochet`
+  );
+  const cuerpo = encodeURIComponent(
+    `¡Hola ${miembro.nombre}! Me gustaría ponerme en contacto desde Rincón del Crochet.\n\n`
+  );
+  return `mailto:${miembro.correo}?subject=${asunto}&body=${cuerpo}`;
+};
+
+const EQUIPO_TALLER = [
+  {
+    nombre: 'Julian Salazar',
+    correo: 'julian@rincondelcrochet.com',
+    imagen: '/images/julian.jpeg',
+  },
+  {
+    nombre: 'Jael Guerra',
+    correo: 'jael@rincondelcrochet.com',
+    imagen: '/images/jael.jpeg',
+  },
+  {
+    nombre: 'Indira Lara',
+    correo: 'indira@rincondelcrochet.com',
+    imagen: '/images/indira.jpeg',
+  },
+];
 
 function About() {
-  const [equipo, setEquipo] = useState([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const obtenerEquipo = async () => {
-      setCargando(true);
-      setError(null);
-      try {
-        const querySnapshot = await getDocs(collection(db, 'equipo'));
-        const miembros = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setEquipo(miembros);
-      } catch (err) {
-        console.error('Error al cargar el equipo desde Firestore:', err);
-        setError('No se pudo cargar el equipo en este momento.');
-      } finally {
-        setCargando(false);
-      }
-    };
-
-    obtenerEquipo();
-  }, []);
-
-  // Configuración del mailto con plantilla predefinida
-  const correoDestino = "contacto@rincondelcrochet.com";
-  const asunto = encodeURIComponent("Solicitud de Presupuesto - Rincón del Crochet");
+  const correoDestino = 'contacto@rincondelcrochet.com';
+  const asunto = encodeURIComponent(
+    'Solicitud de Presupuesto - Rincón del Crochet'
+  );
   const mensaje = encodeURIComponent(
-    "¡Hola! Me gustaría solicitar un presupuesto personalizado para el siguiente producto teñido/tejido:\n\n" +
-    "- Producto o Idea:\n" +
-    "- Medidas / Tamaño aproximado:\n" +
-    "- Colores preferidos:\n\n" +
-    "¡Muchas gracias!"
+    '¡Hola! Me gustaría solicitar un presupuesto personalizado para el siguiente producto teñido/tejido:\n\n' +
+      '- Producto o Idea:\n' +
+      '- Medidas / Tamaño aproximado:\n' +
+      '- Colores preferidos:\n\n' +
+      '¡Muchas gracias!'
   );
 
   const mailtoUrl = `mailto:${correoDestino}?subject=${asunto}&body=${mensaje}`;
@@ -54,7 +58,7 @@ function About() {
     >
       <div
         style={{
-          maxWidth: '920px',
+          maxWidth: '980px',
           margin: '0 auto',
           background: '#FFFFFF',
           padding: '48px 32px',
@@ -88,7 +92,7 @@ function About() {
           cuidado por los detalles.
         </p>
 
-        {/* Read de Equipo desde Firestore */}
+        {/* Sección de Equipo sincronizada con el Footer */}
         <section style={{ marginBottom: '48px' }}>
           <h3
             style={{
@@ -101,93 +105,70 @@ function About() {
             Nuestro Equipo
           </h3>
 
-          {cargando ? (
-            <p style={{ color: '#7D6658', padding: '20px' }}>
-              Cargando equipo desde Firestore... ⏳
-            </p>
-          ) : error ? (
-            <p style={{ color: '#C0392B', padding: '20px' }}>{error}</p>
-          ) : equipo.length === 0 ? (
-            <p style={{ color: '#7D6658', padding: '20px' }}>
-              Pronto conocerás a quienes forman parte de nuestro taller.
-            </p>
-          ) : (
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-                gap: '20px',
-              }}
-            >
-              {equipo.map((integrante) => (
-                <article
-                  key={integrante.id}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: '20px',
+            }}
+          >
+            {EQUIPO_TALLER.map((miembro) => (
+              <a
+                key={miembro.correo}
+                href={crearMailtoEquipo(miembro)}
+                aria-label={`Enviar correo a ${miembro.nombre}`}
+                style={{
+                  flex: '1 1 265px',
+                  maxWidth: '305px',
+                  background: '#FDFBF7',
+                  border: '1px solid #E2D2C5',
+                  borderRadius: '16px',
+                  padding: '20px 16px',
+                  boxShadow: '0 4px 12px rgba(139, 90, 43, 0.05)',
+                  textDecoration: 'none',
+                  color: '#5C4033',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <img
+                  src={miembro.imagen}
+                  alt={miembro.nombre}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_AVATAR;
+                  }}
                   style={{
-                    flex: '1 1 240px',
-                    maxWidth: '270px',
-                    background: '#FDFBF7',
-                    border: '1px solid #E2D2C5',
-                    borderRadius: '16px',
-                    padding: '20px',
-                    boxShadow: '0 4px 12px rgba(139, 90, 43, 0.05)',
+                    width: '88px',
+                    height: '88px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    display: 'block',
+                    border: '2px solid #c2185b',
+                  }}
+                />
+                <strong style={{ fontSize: '1.15rem', color: '#5C4033' }}>
+                  {miembro.nombre}
+                </strong>
+                <span
+                  style={{
+                    fontSize: '0.86rem',
+                    color: '#c2185b',
+                    fontWeight: '600',
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  {integrante.foto && (
-                    <img
-                      src={integrante.foto}
-                      alt={integrante.nombre || 'Integrante del equipo'}
-                      style={{
-                        width: '88px',
-                        height: '88px',
-                        borderRadius: '50%',
-                        objectFit: 'cover',
-                        margin: '0 auto 12px auto',
-                        display: 'block',
-                        border: '2px solid #E2D2C5',
-                      }}
-                    />
-                  )}
-                  <h4
-                    style={{
-                      color: '#5C4033',
-                      fontSize: '1.15rem',
-                      margin: '0 0 6px 0',
-                    }}
-                  >
-                    {integrante.nombre}
-                  </h4>
-                  {integrante.rol && (
-                    <p
-                      style={{
-                        color: '#C0392B',
-                        fontSize: '0.9rem',
-                        fontWeight: '600',
-                        margin: '0 0 8px 0',
-                      }}
-                    >
-                      {integrante.rol}
-                    </p>
-                  )}
-                  {integrante.bio && (
-                    <p
-                      style={{
-                        color: '#7D6658',
-                        fontSize: '0.9rem',
-                        lineHeight: '1.5',
-                        margin: 0,
-                      }}
-                    >
-                      {integrante.bio}
-                    </p>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
+                  {miembro.correo}
+                </span>
+              </a>
+            ))}
+          </div>
         </section>
 
-        {/* Sección destacada de pedidos personalizados */}
+        {/* Encargos y Presupuestos */}
         <div
           style={{
             background: '#F9F6F0',
